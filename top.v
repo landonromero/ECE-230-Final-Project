@@ -1,12 +1,15 @@
 module top 
 (
-    input clk,           // 100 MHz
-    input btnC,          // reset
-    input [15:0] sw,     // switches
+    input clk,           //100 MHz
+    input btnC,          //reset
+    input [15:0] sw,     //switches
     output [15:0] led,    //LEDs
     output [3:0] an,     //Outputs for 7-segment display
     output [6:0] seg     //Outputs for 7-segment display
 );
+
+// Declare the six-bit display bus before connecting it to the display.
+wire [5:0] count;
 
 /******** DO NOT MODIFY ********/
 wire clk_1Hz;       //Generate Internal 1Hz Clock
@@ -36,7 +39,6 @@ seven_segment_inf seven_segment_inf_inst (.clk(clk), .rst(btnC), .count(count) ,
 /******** UNCOMMENT & UPDATE THIS SECTION ********/
 //wire "count" feeds in count value to seven segment display. This should be a 6-bit value
 //This will decide if seven segment display shows stopwatch count or timer count
-wire [5:0] count;
 wire [5:0] stopwatch_out;
 wire [5:0] timer_out;
 
@@ -58,16 +60,24 @@ mux2 mux(
 
 /******** UPDATE THIS SECTION ********/
 /******* INITIALIZE STOPWATCH AND TIMER MODULE ***********/
-wire mode   = sw[0];        
-wire load   = sw[2];
-wire [5:0] load_value = sw[15:10];
+// Control signals
+wire mode, run, load;
+wire [5:0] load_value;
+wire stopwatch_en, timer_en;
+
+assign mode = sw[0];
+assign run = sw[1];
+assign load = sw[2];
+assign load_value = sw[15:10];
+assign stopwatch_en = run & ~mode;
+assign timer_en = run & mode;
 
 //Stopwatch Module Instance
 //Use "clk_1Hz" as clock signal to stopwatch and timer modules
 stopwatch stopwatch_inst (
  .clk(clk_1Hz),
  .rst(btnC),
- .en(run & ~mode),
+ .en(stopwatch_en),
  .state(stopwatch_out)
 );
 
@@ -77,7 +87,7 @@ stopwatch stopwatch_inst (
 timer timer_inst (
     .clk(clk_1Hz),
     .rst(btnC),
-    .en(run & mode),
+    .en(timer_en),
     .load(load),
     .load_value(load_value),
     .state(timer_out)
