@@ -40,7 +40,12 @@ wire [5:0] count;
 wire [5:0] stopwatch_out;
 wire [5:0] timer_out;
 
-assign seg = count;
+// The seven-segment interface is the only driver of seg.
+// Connect both counter states to their respective LEDs.
+assign led[8:3] = stopwatch_out;
+assign led[15:10] = timer_out;
+assign led[9] = 1'b0;
+assign led[2:0] = 3'b000;
 
 mux2 mux(
     .A(stopwatch_out),
@@ -53,31 +58,29 @@ mux2 mux(
 
 /******** UPDATE THIS SECTION ********/
 /******* INITIALIZE STOPWATCH AND TIMER MODULE ***********/
-// Control signals
-wire mode   = sw[0];        // 0 = stopwatch, 1= timer
-wire run    = sw[1];        // 0 = pause (circuit holds it state), 1 = run (counter increments/decrements)
-wire load   = sw[2];        // 1 = load value from load_value into timer counter, 0 = do nothing
-wire [5:0] load_value = sw[15:10];      //Set Timer Value (Value to load in timer)
+wire mode   = sw[0];        
+wire load   = sw[2];
+wire [5:0] load_value = sw[15:10];
 
 //Stopwatch Module Instance
 //Use "clk_1Hz" as clock signal to stopwatch and timer modules
 stopwatch stopwatch_inst (
- .clk(clk),
+ .clk(clk_1Hz),
  .rst(btnC),
- .en(run),
- .count(stopwatch_out)
+ .en(run & ~mode),
+ .state(stopwatch_out)
 );
 
 //Timer Module Instance
 //Use "clk_1Hz" as clock signal to stopwatch and timer modules
 
 timer timer_inst (
-    .clk(clk),
+    .clk(clk_1Hz),
     .rst(btnC),
-    .en(run),
+    .en(run & mode),
     .load(load),
     .load_value(load_value),
-    .state(seg)
+    .state(timer_out)
 );
 
 endmodule
